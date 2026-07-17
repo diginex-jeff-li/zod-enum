@@ -494,8 +494,98 @@ console.log("  [3] .default() with a key name returns the KEY -- SILENT DATA POI
 console.log("  [4] Duplicate values (two keys -> same value) create silently");
 console.log("  [5] No type-level protection against .catch()/.default() key misuse");
 console.log();
+// ================================================================
+// 17. HYPHENATED VALUES -- the "bracket notation" concern
+// ================================================================
+// A staff engineer raised: StateEnum['active-user'] is ugly.
+// This section proves Option 2 never needs bracket notation.
+
+console.log("17. HYPHENATED VALUES -- bracket notation concern");
+
+const UserStatus2 = z.enum(["active-user", "suspended-user", "deleted-user"]);
+const UserStatus2Enum = UserStatus2.enum;
+type UserStatus2Type = z.infer<typeof UserStatus2>;
+
+const UserStatus3 = z.enum({
+  ACTIVE: "active-user",
+  SUSPENDED: "suspended-user",
+  DELETED: "deleted-user",
+} as const);
+const UserStatus3Enum = UserStatus3.enum;
+
+enum UserStatusEnum1 {
+  ACTIVE = "active-user",
+  SUSPENDED = "suspended-user",
+  DELETED = "deleted-user",
+}
+const UserStatus1Schema = z.enum(UserStatusEnum1);
+
+// Assignment -- bare string, no bracket needed
+const s2: UserStatus2Type = "active-user";
+const s3: UserStatus2Type = UserStatus3Enum.ACTIVE;
+const s1 = UserStatusEnum1.ACTIVE;
+console.log("   Opt2 assignment: const s = 'active-user' (bare string)");
+console.log("   Opt3 assignment: const s = UserStatus3.ACTIVE (dot access)");
+console.log("   Opt1 assignment: const s = UserStatusEnum1.ACTIVE (enum member)");
+
+// Comparison -- bare string, no bracket needed
+console.log("   Opt2 comparison: if (s === 'active-user')");
+console.log("   Opt3 comparison: if (s === UserStatus3.ACTIVE)");
+console.log("   Opt1 comparison: if (s === UserStatusEnum1.ACTIVE)");
+
+// Switch -- bare string, no bracket needed
+console.log("   Opt2 switch: case 'active-user' (bare string)");
+console.log("   Opt3 switch: case UserStatus3.ACTIVE (dot access)");
+console.log("   Opt1 switch: case UserStatusEnum1.ACTIVE (enum member)");
+
+// The ONLY time you need bracket notation: accessing the .enum object directly
+console.log("   Opt2 .enum access: UserStatus2Enum['active-user'] (bracket -- ugly but rare)");
+console.log("   Opt3 .enum access: UserStatus3.ACTIVE (dot -- clean)");
+console.log("   Opt1 .enum access: UserStatusEnum1.ACTIVE (dot -- clean)");
+
+// But .enum access is only needed for iteration, not for value usage
+console.log("   Opt2 iteration: Object.entries(UserStatus2Enum).map(...) -- no bracket");
+console.log("   Opt3 iteration: Object.entries(UserStatus3Enum).map(...) -- no bracket");
+console.log();
+console.log("   [KEY POINT] Option 2 never needs bracket notation in actual code.");
+console.log("   Bare string literals are type-safe in assignment, comparison, switch, and keys.");
+console.log("   The .enum object is only for iteration (Object.entries), which avoids brackets.");
+console.log();
+
+// ================================================================
+// FOOTGUN SUMMARY
+// ================================================================
+
+console.log("=".repeat(60));
+console.log("FOOTGUN SUMMARY");
+console.log("=".repeat(60));
+console.log();
+console.log("Option 1 (native TS enum):");
+console.log("  [1] .exclude() / .extract() take KEYS not VALUES -- same as Opt3");
+console.log("  [2] .catch() with key returns the KEY -- SILENT DATA POISON (same as Opt3)");
+console.log("  [3] .default() with key returns the KEY -- SILENT DATA POISON (same as Opt3)");
+console.log("  [4] Duplicate values create silently -- no error (same as Opt3)");
+console.log("  [5] Numeric enums produce reverse-mapping keys in .enum/.options");
+console.log("  [6] Requires value import, breaks under isolatedModules/verbatimModuleSyntax");
+console.log("  [7] Enum compiles to runtime IIFE code that ships to client bundle");
+console.log("  [8] z.nativeEnum() is deprecated in Zod v4");
+console.log();
+console.log("Option 2 (array form):");
+console.log("  [1] No short aliases -- must use raw wire value everywhere");
+console.log("  [2] Redundant label/value for UI dropdowns (need separate map)");
+console.log("  [3] .exclude() / .extract() with wrong value throws at runtime");
+console.log("      (but TS catches it if you don't cast to any)");
+console.log();
+console.log("Option 3 (as const object form):");
+console.log("  [1] .exclude() / .extract() take KEYS not VALUES -- cognitive mismatch");
+console.log("  [2] .catch() with a key name returns the KEY -- SILENT DATA POISON");
+console.log("  [3] .default() with a key name returns the KEY -- SILENT DATA POISON");
+console.log("  [4] Duplicate values (two keys -> same value) create silently");
+console.log("  [5] No type-level protection against .catch()/.default() key misuse");
+console.log();
 console.log("Footgun count: Opt1=8, Opt2=3, Opt3=5");
 console.log();
 console.log("Verdict: Option 2 (array form) is safest for shared contracts.");
 console.log("Option 1 shares all of Option 3's footguns PLUS 3 additional ones");
 console.log("(numeric reverse-mapping, isolatedModules, runtime IIFE).");
+console.log("Option 2's footguns are all cosmetic; Options 1 and 3 have silent data poison.");
